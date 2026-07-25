@@ -25,8 +25,8 @@ import (
 )
 
 var (
-	whiteImage    = ebiten.NewImage(3, 3)
-	whiteSubImage = whiteImage.SubImage(image.Rect(1, 1, 2, 2)).(*ebiten.Image)
+	whiteImageOnce sync.Once
+	whiteSubImage  *ebiten.Image
 )
 
 var (
@@ -41,14 +41,19 @@ func useCachedVerticesAndIndicesForUtil(fn func([]ebiten.Vertex, []uint32) (vs [
 	theCachedVerticesForUtil, theCachedIndicesForUtil = fn(theCachedVerticesForUtil[:0], theCachedIndicesForUtil[:0])
 }
 
-func init() {
-	b := whiteImage.Bounds()
-	pix := make([]byte, 4*b.Dx()*b.Dy())
-	for i := range pix {
-		pix[i] = 0xff
-	}
-	// This is hacky, but WritePixels is better than Fill in term of automatic texture packing.
-	whiteImage.WritePixels(pix)
+func getWhiteSubImage() *ebiten.Image {
+	whiteImageOnce.Do(func() {
+		whiteImage := ebiten.NewImage(3, 3)
+		whiteSubImage = whiteImage.SubImage(image.Rect(1, 1, 2, 2)).(*ebiten.Image)
+		b := whiteImage.Bounds()
+		pix := make([]byte, 4*b.Dx()*b.Dy())
+		for i := range pix {
+			pix[i] = 0xff
+		}
+		// This is hacky, but WritePixels is better than Fill in term of automatic texture packing.
+		whiteImage.WritePixels(pix)
+	})
+	return whiteSubImage
 }
 
 // StrokeLine strokes a line (x0, y0)-(x1, y1) with the specified width and color.
@@ -73,7 +78,7 @@ func StrokeLine(dst *ebiten.Image, x0, y0, x1, y1 float32, strokeWidth float32, 
 	op.GeoM.Rotate(math.Atan2(float64(y1-y0), float64(x1-x0)))
 	op.GeoM.Translate(float64(x0), float64(y0))
 	op.ColorScale.ScaleWithColor(clr)
-	dst.DrawImage(whiteSubImage, op)
+	dst.DrawImage(getWhiteSubImage(), op)
 }
 
 // FillRect fills a rectangle with the specified width and color.
@@ -96,7 +101,7 @@ func FillRect(dst *ebiten.Image, x, y, width, height float32, clr color.Color, a
 	op.GeoM.Scale(float64(width), float64(height))
 	op.GeoM.Translate(float64(x), float64(y))
 	op.ColorScale.ScaleWithColor(clr)
-	dst.DrawImage(whiteSubImage, op)
+	dst.DrawImage(getWhiteSubImage(), op)
 }
 
 // DrawFilledRect fills a rectangle with the specified width and color.
@@ -141,7 +146,7 @@ func StrokeRect(dst *ebiten.Image, x, y, width, height float32, strokeWidth floa
 		op.GeoM.Scale(float64(width+strokeWidth), float64(strokeWidth))
 		op.GeoM.Translate(float64(x-strokeWidth/2), float64(y-strokeWidth/2))
 		op.ColorScale.ScaleWithColor(clr)
-		dst.DrawImage(whiteSubImage, op)
+		dst.DrawImage(getWhiteSubImage(), op)
 	}
 	{
 		// Render the left side.
@@ -149,7 +154,7 @@ func StrokeRect(dst *ebiten.Image, x, y, width, height float32, strokeWidth floa
 		op.GeoM.Scale(float64(strokeWidth), float64(height-strokeWidth))
 		op.GeoM.Translate(float64(x-strokeWidth/2), float64(y+strokeWidth/2))
 		op.ColorScale.ScaleWithColor(clr)
-		dst.DrawImage(whiteSubImage, op)
+		dst.DrawImage(getWhiteSubImage(), op)
 	}
 	{
 		// Render the right side.
@@ -157,7 +162,7 @@ func StrokeRect(dst *ebiten.Image, x, y, width, height float32, strokeWidth floa
 		op.GeoM.Scale(float64(strokeWidth), float64(height-strokeWidth))
 		op.GeoM.Translate(float64(x+width-strokeWidth/2), float64(y+strokeWidth/2))
 		op.ColorScale.ScaleWithColor(clr)
-		dst.DrawImage(whiteSubImage, op)
+		dst.DrawImage(getWhiteSubImage(), op)
 	}
 	{
 		// Render the bottom side.
@@ -165,7 +170,7 @@ func StrokeRect(dst *ebiten.Image, x, y, width, height float32, strokeWidth floa
 		op.GeoM.Scale(float64(width+strokeWidth), float64(strokeWidth))
 		op.GeoM.Translate(float64(x-strokeWidth/2), float64(y+height-strokeWidth/2))
 		op.ColorScale.ScaleWithColor(clr)
-		dst.DrawImage(whiteSubImage, op)
+		dst.DrawImage(getWhiteSubImage(), op)
 	}
 }
 
@@ -211,7 +216,7 @@ func FillCircle(dst *ebiten.Image, cx, cy, r float32, clr color.Color, antialias
 		}
 		op := &ebiten.DrawTrianglesOptions{}
 		op.ColorScaleMode = ebiten.ColorScaleModePremultipliedAlpha
-		dst.DrawTriangles32(vs, is, whiteSubImage, op)
+		dst.DrawTriangles32(vs, is, getWhiteSubImage(), op)
 		return vs, is
 	})
 }
@@ -289,7 +294,7 @@ func StrokeCircle(dst *ebiten.Image, cx, cy, r float32, strokeWidth float32, clr
 		}
 		op := &ebiten.DrawTrianglesOptions{}
 		op.ColorScaleMode = ebiten.ColorScaleModePremultipliedAlpha
-		dst.DrawTriangles32(vs, is, whiteSubImage, op)
+		dst.DrawTriangles32(vs, is, getWhiteSubImage(), op)
 		return vs, is
 	})
 }
