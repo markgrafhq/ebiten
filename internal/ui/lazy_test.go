@@ -16,10 +16,19 @@ package ui
 
 import "testing"
 
-var userInterfaceInitializedAtPackageLoad = theUI != nil
+var userInterfaceInitializedAtPackageLoad = theUI.Load() != nil
 
 func TestUserInterfaceIsLazy(t *testing.T) {
 	if userInterfaceInitializedAtPackageLoad {
 		t.Fatal("the user interface was initialized during package loading")
+	}
+}
+
+func TestTickBeforeInitialization(t *testing.T) {
+	if got := Tick(); got != 0 {
+		t.Errorf("Tick() = %d, want 0", got)
+	}
+	if theUI.Load() != nil {
+		t.Fatal("Tick initialized the user interface")
 	}
 }

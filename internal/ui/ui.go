@@ -91,7 +91,7 @@ type UserInterface struct {
 }
 
 var (
-	theUI     *UserInterface
+	theUI     atomic.Pointer[UserInterface]
 	theUIOnce sync.Once
 )
 
@@ -102,9 +102,17 @@ func Get() *UserInterface {
 		if err != nil {
 			panic(err)
 		}
-		theUI = u
+		theUI.Store(u)
 	})
-	return theUI
+	return theUI.Load()
+}
+
+// Tick returns the current tick without initializing the user interface.
+func Tick() int64 {
+	if u := theUI.Load(); u != nil {
+		return u.Tick()
+	}
+	return 0
 }
 
 // newUserInterface must be called from the main thread.

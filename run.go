@@ -765,5 +765,5 @@ func DroppedFiles() fs.FS {
 //
 // Tick is concurrent-safe.
 func Tick() int64 {
-	return ui.Get().Tick()
+	return ui.Tick()
 }
